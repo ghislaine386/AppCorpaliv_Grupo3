@@ -19,16 +19,20 @@ Hoy la información sobre cómo colaborar con CORPALIV está dispersa en reunion
 - No hay un canal claro para pasar del interés a una acción concreta (donación, alianza, voluntariado, compra de productos o capacitación).
 - El equipo de vinculación no cuenta con un registro ordenado de los interesados.
 
-**Lo que AppCorpaliv ofrece:**
+## Funcionalidades
 - Información institucional y propósito de CORPALIV y Alba Lab.
 - Programas de inclusión laboral explicados de forma simple.
 - Catálogo de productos y servicios con impacto social.
 - Casos de éxito e indicadores de impacto, anonimizados.
-- Formulario de contacto para registrar interés en cada modalidad de colaboración.
+- Formulario de contacto para registrar interés en cada modalidad de colaboración, con validación de campos.
+- Envío del formulario al microservicio de registros mediante Retrofit.
 - Pantalla de resumen que confirma el envío y vuelve al inicio automáticamente a los 15 segundos.
+- Pantalla **Registros** con CRUD completo conectado al microservicio: listar registros, editar, cambiar el estado (nuevo → contactado → concretado) y eliminar.
+- Adjuntar una foto con la cámara, solicitando el permiso en tiempo de ejecución.
+- Vibración del dispositivo cuando la validación del formulario falla.
 - Pantalla de login para el equipo de vinculación.
 - Modo accesible, con preferencia guardada en el dispositivo mediante DataStore.
-- Navegación con barra inferior y menú lateral, y diseño adaptable a pantallas compactas, medianas y expandidas.
+- Navegación con barra inferior (Catalogo, Programas e Inicio) y menú lateral (Contacto, Registros, Modo Accesible, Impacto e Inicio, Logo + Login), con diseño adaptable a pantallas compactas, medianas y expandidas.
 
 ## Stack Tecnológico
 | Componente | Tecnología | Versión |
@@ -41,9 +45,14 @@ Hoy la información sobre cómo colaborar con CORPALIV está dispersa en reunion
 | ViewModel en Compose | Lifecycle ViewModel Compose | 2.8.0 |
 | Persistencia local | DataStore Preferences | 1.1.1 |
 | Diseño adaptable | Material3 Window Size Class | — |
-| Asincronía | Kotlin Coroutines | 1.7.3 |
+| Asincronía | Kotlin Coroutines | 1.8.0 |
+| Consumo de API REST | Retrofit + convertidor Gson | 2.11.0 |
+| Cliente HTTP | OkHttp | 4.12.0 |
+| Pruebas unitarias | Kotest / MockK / Coroutines Test | 5.8.0 / 1.13.10 / 1.8.0 |
+| Cobertura de pruebas | JaCoCo (integrado en Android Gradle Plugin) | — |
+| Backend | Spring Boot + MySQL | — |
 | Compilación | Android Gradle Plugin / Gradle | 9.4.1 / 9.6.0 |
-| Versiones de Android | minSdk / targetSdk | 24 / 37 |
+| Versiones de Android | minSdk / targetSdk | 24 / 36 |
 | Control de versiones | Git / GitHub | — |
 
 ## Pantallas
@@ -56,12 +65,88 @@ Hoy la información sobre cómo colaborar con CORPALIV está dispersa en reunion
 | Impacto | Casos de éxito e indicadores (datos ficticios o anonimizados). |
 | Contacto | Formulario para registrar interés en colaborar. |
 | Resumen | Confirmación del envío y retorno automático al inicio. |
+| Registros | Listado de registros recibidos, con edición, cambio de estado y eliminación. |
 | Estado | Modo accesible, con preferencia guardada con DataStore. |
 | Login | Acceso para el equipo de vinculación. |
+
+## Arquitectura
+La app sigue el patrón MVVM y se comunica con el microservicio por HTTP/JSON:
+
+```
+App (Compose + ViewModel) → Repository → Retrofit → HTTP/JSON → Microservicio registros (Spring Boot) → MySQL
+```
+
+- `model`: clase `Registro`.
+- `data/remote`: interfaz `RegistroApiService` e instancia de Retrofit.
+- `repository`: `RegistroRepository`, que entrega los resultados como `Result`.
+- `viewmodel`: `ContactoViewModel` (formulario y envío) y `RegistrosViewModel` (listado y CRUD).
+- `ui/screens`: pantallas en Jetpack Compose.
+
+## Endpoints
+
+### Microservicio de registros (puerto 8082)
+Repositorio: https://github.com/ghislaine386/corpaliv-microservicios
+
+| Método | Ruta | Descripción |
+| ------ | ---- | ----------- |
+| POST | `/registros` | Crea un registro. |
+| GET | `/registros` | Lista todos los registros. |
+| GET | `/registros/{id}` | Obtiene un registro por id. |
+| PUT | `/registros/{id}` | Actualiza un registro. |
+| PATCH | `/registros/{id}/estado` | Cambia el estado del registro. |
+| DELETE | `/registros/{id}` | Elimina un registro. |
+
+Ejemplo de cuerpo para crear un registro:
+
+```json
+{
+  "nombre": "Ghislaine",
+  "correo": "ghislaine@correo.cl",
+  "tipoColaboracion": "Voluntariado",
+  "mensaje": "Quiero colaborar con Alba Lab"
+}
+```
+
+El mensaje debe tener entre 10 y 255 caracteres. Los estados posibles son `nuevo`, `contactado` y `concretado`.
 
 ## Requisitos previos
 
 - Android Studio reciente, con soporte para Jetpack Compose.
 - JDK 11 o superior (incluido con Android Studio).
 - Emulador Android o celular con Android 7.0 (API 24) o superior.
-- Módulo del equipo de vinculación para gestionar el estado de cada registro (nuevo, contactado, concretado).
+- Laragon (o cualquier servidor MySQL) para la base de datos de los microservicios.
+
+## Cómo ejecutar el proyecto
+
+1. Inicia MySQL desde Laragon. Debe estar corriendo **antes** de levantar los microservicios.
+2. Clona y ejecuta los microservicios desde el repositorio https://github.com/ghislaine386/corpaliv-microservicios (registros en el puerto 8082 y usuarios en el puerto 8081).
+3. Clona este repositorio y ábrelo en Android Studio. Espera a que termine la sincronización de Gradle.
+4. Ejecuta la app en un emulador con el botón **Run**. En el emulador, la app llega al microservicio de registros mediante `http://10.0.2.2:8082/`.
+5. Comprueba que el microservicio responde abriendo `http://localhost:8082/registros` en el navegador.
+
+## Pruebas unitarias
+
+Las pruebas cubren los ViewModel y el Repository con Kotest y MockK.
+
+- Ejecutar las pruebas: `.\gradlew.bat testDebugUnitTest`
+- Generar el reporte de cobertura: `.\gradlew.bat createDebugUnitTestCoverageReport`
+
+El reporte queda en `app/build/reports/coverage/test/debug/index.html`. La cobertura de la lógica (ViewModel y Repository) supera el 80 %.
+
+## APK firmado
+
+Para generar el APK firmado de release:
+
+```
+.\gradlew.bat assembleRelease
+```
+
+El archivo queda en `app/build/outputs/apk/release/app-release.apk` y se firma con el keystore `app/corpaliv.jks`.
+
+APK firmado generado:
+
+![APK firmado](docs/apk-firmado.png)
+
+Keystore utilizado para la firma:
+
+![Keystore](docs/keystore.png)
