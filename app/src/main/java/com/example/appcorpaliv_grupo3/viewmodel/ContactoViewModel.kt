@@ -80,7 +80,8 @@ class ContactoViewModel(
                     _enviando.value = false
                     onExito()
                 }
-                .onFailure {
+                .onFailure { error ->
+                    android.util.Log.e("Envio", "Fallo al enviar el registro", error)
                     _enviando.value = false
                     _errorEnvio.value = "No se pudo enviar el registro. Revisa tu conexión e inténtalo de nuevo."
                 }

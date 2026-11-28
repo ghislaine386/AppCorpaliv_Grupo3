@@ -192,7 +192,9 @@ fun ContactoScreen(
 
 
 @Suppress("DEPRECATION")
+
 fun vibrar(context: android.content.Context) {
+    android.util.Log.d("Vibracion", "Validacion fallida: vibrando")
     val vibrator = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
         val manager = context.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager
         manager.defaultVibrator
