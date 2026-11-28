@@ -52,7 +52,8 @@ import com.example.appcorpaliv_grupo3.navigation.Screen.Impacto
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.activity.SystemBarStyle
-
+import com.example.appcorpaliv_grupo3.viewmodel.RegistrosViewModel
+import com.example.appcorpaliv_grupo3.ui.screens.RegistrosScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity(){
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity(){
             AppCorpaliv_Grupo3Theme {
                 val viewModel: MainViewModel = viewModel()
                 val contactoViewModel: ContactoViewModel = viewModel()
+                val registrosViewModel: RegistrosViewModel = viewModel()
                 val estadoViewModel: EstadoViewModel = viewModel()
                 val navController = rememberNavController()
 
@@ -85,8 +87,8 @@ class MainActivity : ComponentActivity(){
                 }
                 val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
                 val scope = rememberCoroutineScope()
-                val destinos = listOf(Screen.Inicio, Impacto,Screen.Contacto, Screen.Estado)
-                val etiquetas = listOf("Inicio","Impacto", "Contacto", "Modo Accesible")
+                val destinos = listOf(Screen.Inicio, Impacto, Screen.Contacto, Screen.Registros, Screen.Estado)
+                val etiquetas = listOf("Inicio", "Impacto", "Contacto", "Registros", "Modo Accesible")
 
                 ModalNavigationDrawer(
                     drawerState = drawerState,
@@ -161,6 +163,7 @@ class MainActivity : ComponentActivity(){
                             composable(Screen.Contacto.route) { ContactoScreen(viewModel, contactoViewModel) }
                             composable(Screen.Resumen.route) { ResumenScreen(viewModel, contactoViewModel) }
                             composable(Screen.Estado.route) { EstadoScreen(estadoViewModel) }
+                            composable(Screen.Registros.route) { RegistrosScreen(registrosViewModel) }
                             // Ruta de la pantalla de inicio de sesion (se abre desde el menu lateral)
                             composable(Screen.Login.route) { LoginScreen(viewModel)}
 
