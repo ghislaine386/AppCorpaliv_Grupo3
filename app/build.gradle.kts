@@ -19,12 +19,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = file("corpaliv.jks")
+            storePassword = "corpaliv123"
+            keyAlias = "corpaliv"
+            keyPassword = "corpaliv123"
+        }
+    }
+
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+        }
+        debug {
+            enableUnitTestCoverage = true
         }
     }
     compileOptions {
