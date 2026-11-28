@@ -1,6 +1,8 @@
 package com.example.appcorpaliv_grupo3.navigation
 
 sealed class Screen(val route : String){
+
+    data object Usuarios : Screen(route = "usuarios_page")
     data object Inicio : Screen (route = "inicio_page")
     data object Programas : Screen(route = "programas_page")
     data object Catalogo : Screen (route = "catalogo_page")
