@@ -29,4 +29,22 @@ class RegistroRepository(
     } catch (e: Exception) {
         Result.failure(e)
     }
+
+    suspend fun actualizar(id: Long, registro: Registro): Result<Registro> = try {
+        val respuesta = api.actualizar(id, registro)
+        val cuerpo = respuesta.body()
+        if (respuesta.isSuccessful && cuerpo != null) Result.success(cuerpo)
+        else Result.failure(Exception("Error ${respuesta.code()}"))
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun cambiarEstado(id: Long, estado: String): Result<Registro> = try {
+        val respuesta = api.cambiarEstado(id, mapOf("estado" to estado))
+        val cuerpo = respuesta.body()
+        if (respuesta.isSuccessful && cuerpo != null) Result.success(cuerpo)
+        else Result.failure(Exception("Error ${respuesta.code()}"))
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
 }
