@@ -86,4 +86,16 @@ class RegistroRepositoryTest : StringSpec({
         coEvery { api.cambiarEstado(5, any()) } returns Response.error(404, "".toResponseBody())
         RegistroRepository(api).cambiarEstado(5, "contactado").isFailure shouldBe true
     }
+
+    "crear devuelve fallo cuando el servidor responde exito pero sin cuerpo" {
+        val api = mockk<RegistroApiService>()
+        coEvery { api.crear(any()) } returns Response.success<Registro>(null)
+        RegistroRepository(api).crear(registro).isFailure shouldBe true
+    }
+
+    "actualizar devuelve fallo cuando el servidor responde exito pero sin cuerpo" {
+        val api = mockk<RegistroApiService>()
+        coEvery { api.actualizar(1, any()) } returns Response.success<Registro>(null)
+        RegistroRepository(api).actualizar(1, registro).isFailure shouldBe true
+    }
 })
