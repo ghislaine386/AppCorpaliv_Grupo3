@@ -31,6 +31,19 @@ import androidx.compose.ui.unit.dp
 import com.example.appcorpaliv_grupo3.navigation.Screen
 import com.example.appcorpaliv_grupo3.viewmodel.ContactoViewModel
 import com.example.appcorpaliv_grupo3.viewmodel.MainViewModel
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 
 @Composable
 fun ContactoScreen(
@@ -39,6 +52,21 @@ fun ContactoScreen(
 ) {
     val estado by contactoViewModel.estado.collectAsState()
     val tipos = listOf("Donación", "Alianza", "Voluntariado", "Compra de productos", "Capacitación")
+    val context = LocalContext.current
+    var foto by remember { mutableStateOf<Bitmap?>(null) }
+    var avisoCamara by remember { mutableStateOf<String?>(null) }
+
+    val camaraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicturePreview()
+    ) { bitmap -> if (bitmap != null) foto = bitmap }
+
+    val permisoLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (concedido) camaraLauncher.launch(null)
+        else avisoCamara = "Sin permiso de cámara no se puede adjuntar la foto"
+    }
+
 
     Column(
         modifier = Modifier
@@ -87,6 +115,28 @@ fun ContactoScreen(
                 Text(tipo)
             }
         }
+        Button(
+            onClick = {
+                val tienePermiso = ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.CAMERA
+                ) == PackageManager.PERMISSION_GRANTED
+                if (tienePermiso) camaraLauncher.launch(null)
+                else permisoLauncher.launch(Manifest.permission.CAMERA)
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Adjuntar foto (opcional)") }
+
+        foto?.let {
+            Image(
+                bitmap = it.asImageBitmap(),
+                contentDescription = "Foto adjunta",
+                modifier = Modifier.size(120.dp)
+            )
+        }
+        avisoCamara?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+
         estado.errores.tipoColaboracion?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
@@ -120,6 +170,8 @@ fun ContactoScreen(
             onClick = {
                 if (contactoViewModel.validarFormulario()) {
                     viewModel.navigateTo(Screen.Resumen)
+                } else{
+                    vibrar(context)
                 }
             },
             modifier = Modifier.fillMaxWidth()
@@ -127,4 +179,14 @@ fun ContactoScreen(
             Text("Enviar")
         }
     }
+}
+fun vibrar(context: android.content.Context) {
+    val vibrator = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        val manager = context.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager
+        manager.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as android.os.Vibrator
+    }
+    vibrator.vibrate(android.os.VibrationEffect.createOneShot(300, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
 }
