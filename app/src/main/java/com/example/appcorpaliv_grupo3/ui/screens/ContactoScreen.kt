@@ -51,6 +51,8 @@ fun ContactoScreen(
     contactoViewModel: ContactoViewModel
 ) {
     val estado by contactoViewModel.estado.collectAsState()
+    val enviando by contactoViewModel.enviando.collectAsState()
+    val errorEnvio by contactoViewModel.errorEnvio.collectAsState()
     val tipos = listOf("Donación", "Alianza", "Voluntariado", "Compra de productos", "Capacitación")
     val context = LocalContext.current
     var foto by remember { mutableStateOf<Bitmap?>(null) }
@@ -166,27 +168,40 @@ fun ContactoScreen(
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
 
+        errorEnvio?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+
         Button(
             onClick = {
                 if (contactoViewModel.validarFormulario()) {
-                    viewModel.navigateTo(Screen.Resumen)
-                } else{
+                    contactoViewModel.enviarRegistro {
+                        viewModel.navigateTo(Screen.Resumen)
+                    }
+                } else {
                     vibrar(context)
                 }
             },
+            enabled = !enviando,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Enviar")
+            Text(if (enviando) "Enviando..." else "Enviar")
         }
     }
 }
+
+
+@Suppress("DEPRECATION")
 fun vibrar(context: android.content.Context) {
     val vibrator = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
         val manager = context.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager
         manager.defaultVibrator
     } else {
-        @Suppress("DEPRECATION")
         context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as android.os.Vibrator
     }
-    vibrator.vibrate(android.os.VibrationEffect.createOneShot(300, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+        vibrator.vibrate(android.os.VibrationEffect.createOneShot(300, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+    } else {
+        vibrator.vibrate(300)
+    }
 }
