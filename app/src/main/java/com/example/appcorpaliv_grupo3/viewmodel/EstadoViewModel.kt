@@ -1,7 +1,6 @@
 package com.example.appcorpaliv_grupo3.viewmodel
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.appcorpaliv_grupo3.data.EstadoDataStore
 import kotlinx.coroutines.delay
@@ -10,9 +9,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-class EstadoViewModel(application: Application) : AndroidViewModel(application) {
-
-    private val estadoDataStore = EstadoDataStore(application)
+// Ahora recibe el EstadoDataStore por el constructor (antes lo creaba por dentro con Application).
+// Así en las pruebas se le puede entregar un DataStore simulado con MockK.
+class EstadoViewModel(private val estadoDataStore: EstadoDataStore) : ViewModel() {
 
     private val _activo = MutableStateFlow<Boolean?>(null)
     val activo: StateFlow<Boolean?> = _activo

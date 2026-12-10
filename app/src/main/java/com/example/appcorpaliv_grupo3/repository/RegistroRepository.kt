@@ -5,7 +5,7 @@ import com.example.appcorpaliv_grupo3.data.remote.RetrofitInstance
 import com.example.appcorpaliv_grupo3.model.Registro
 
 class RegistroRepository(
-    private val api: RegistroApiService = RetrofitInstance.api
+    private val api: RegistroApiService = RetrofitInstance.registroApi
 ) {
     suspend fun crear(registro: Registro): Result<Registro> = try {
         val respuesta = api.crear(registro)
