@@ -52,6 +52,18 @@ import com.example.appcorpaliv_grupo3.navigation.Screen.Impacto
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.activity.SystemBarStyle
+import androidx.compose.runtime.remember
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.appcorpaliv_grupo3.data.EstadoDataStore
+import com.example.appcorpaliv_grupo3.data.remote.RetrofitInstance
+import com.example.appcorpaliv_grupo3.data.remote.UsuarioApiService
+import com.example.appcorpaliv_grupo3.repository.UsuarioRepository
+import com.example.appcorpaliv_grupo3.viewmodel.LoginViewModel
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.example.appcorpaliv_grupo3.ui.screens.UsuariosScreen
+import com.example.appcorpaliv_grupo3.viewmodel.UsuariosViewModel
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,7 +75,25 @@ class MainActivity : ComponentActivity(){
             AppCorpaliv_Grupo3Theme {
                 val viewModel: MainViewModel = viewModel()
                 val contactoViewModel: ContactoViewModel = viewModel()
-                val estadoViewModel: EstadoViewModel = viewModel()
+                // EstadoViewModel recibe su DataStore por el constructor (para poder probarlo)
+                val estadoViewModel: EstadoViewModel = viewModel(
+                    factory = viewModelFactory {
+                        initializer { EstadoViewModel(EstadoDataStore(applicationContext)) }
+                    }
+                )
+                // El repositorio se crea una vez y se entrega al ViewModel por el constructor
+                val usuarioRepository = remember {
+                    UsuarioRepository(RetrofitInstance.retrofitUsuarios.create(UsuarioApiService::class.java))
+                }
+                val loginViewModel: LoginViewModel = viewModel(
+                    factory = viewModelFactory { initializer { LoginViewModel(usuarioRepository) } }
+                )
+                // ViewModel del CRUD de usuarios (usa el mismo repositorio)
+                val usuariosViewModel: UsuariosViewModel = viewModel(
+                    factory = viewModelFactory { initializer { UsuariosViewModel(usuarioRepository) } }
+                )
+                // Estado de la sesion: permite mostrar u ocultar opciones del menu
+                val sesion by loginViewModel.uiState.collectAsState()
                 val navController = rememberNavController()
 
                 LaunchedEffect(Unit) {
@@ -110,23 +140,49 @@ class MainActivity : ComponentActivity(){
                                 // Ocupa el espacio sobrante y empuja el login hacia el fondo del menu
                                 Spacer(modifier = Modifier.weight(1f))
 
-                                // Opcion de inicio de sesion: va aparte de la lista, abajo a la izquierda y con el logo
-                                NavigationDrawerItem(
-                                    label = { Text("Iniciar sesión") },
-                                    icon = {
-                                        Image(
-                                            painter = painterResource(id = R.drawable.logo),
-                                            contentDescription = "Logo CORPALIV",
-                                            modifier = Modifier.size(28.dp)
-                                        )
-                                    },
-                                    selected = false,
-                                    onClick = {
-                                        scope.launch { drawerState.close() }
-                                        viewModel.navigateTo(Screen.Login)
-                                    },
-                                    modifier = Modifier.padding(bottom = 16.dp)
-                                )
+                                if (sesion.usuarioActual != null) {
+                                    // Con sesion iniciada: gestion de usuarios y cerrar sesion
+                                    NavigationDrawerItem(
+                                        label = { Text("Gestión de usuarios") },
+                                        selected = false,
+                                        onClick = {
+                                            scope.launch { drawerState.close() }
+                                            viewModel.navigateTo(Screen.Usuarios)
+                                        }
+                                    )
+                                    NavigationDrawerItem(
+                                        label = { Text("Cerrar sesión") },
+                                        selected = false,
+                                        onClick = {
+                                            scope.launch { drawerState.close() }
+                                            loginViewModel.cerrarSesion()
+                                            viewModel.navigateTo(
+                                                Screen.Inicio,
+                                                popUpToRoute = Screen.Inicio,
+                                                inclusive = true
+                                            )
+                                        },
+                                        modifier = Modifier.padding(bottom = 16.dp)
+                                    )
+                                } else {
+                                    // Sin sesion: opcion de inicio de sesion, abajo a la izquierda y con el logo
+                                    NavigationDrawerItem(
+                                        label = { Text("Iniciar sesión") },
+                                        icon = {
+                                            Image(
+                                                painter = painterResource(id = R.drawable.logo),
+                                                contentDescription = "Logo CORPALIV",
+                                                modifier = Modifier.size(28.dp)
+                                            )
+                                        },
+                                        selected = false,
+                                        onClick = {
+                                            scope.launch { drawerState.close() }
+                                            viewModel.navigateTo(Screen.Login)
+                                        },
+                                        modifier = Modifier.padding(bottom = 16.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -162,7 +218,9 @@ class MainActivity : ComponentActivity(){
                             composable(Screen.Resumen.route) { ResumenScreen(viewModel, contactoViewModel) }
                             composable(Screen.Estado.route) { EstadoScreen(estadoViewModel) }
                             // Ruta de la pantalla de inicio de sesion (se abre desde el menu lateral)
-                            composable(Screen.Login.route) { LoginScreen(viewModel)}
+                            composable(Screen.Login.route) { LoginScreen(viewModel, loginViewModel) }
+                            // Pantalla de gestion de usuarios (CRUD), se abre tras iniciar sesion
+                            composable(Screen.Usuarios.route) { UsuariosScreen(viewModel, usuariosViewModel) }
 
                         }
                     }
