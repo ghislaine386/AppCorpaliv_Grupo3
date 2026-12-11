@@ -11,6 +11,7 @@ sealed class Screen(val route : String){
     data object Resumen : Screen(route = "resumen_page")
     data object Estado : Screen(route = "estado_page")
 
+    data object Registros : Screen(route = "registros_page")
     //Ruta de la pantalla de inicio de sesion
     data object Login : Screen(route = "login_page")
 }

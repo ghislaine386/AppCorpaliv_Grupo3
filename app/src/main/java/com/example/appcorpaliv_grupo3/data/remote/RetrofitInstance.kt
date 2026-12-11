@@ -3,6 +3,7 @@ package com.example.appcorpaliv_grupo3.data.remote
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
+
 /**
  * Configuración base de Retrofit para los microservicios propios.
  * 10.0.2.2 es el PC visto desde el emulador de Android.
@@ -27,4 +28,8 @@ object RetrofitInstance {
 
     // Microservicio de registros (Ghislaine)
     val retrofitRegistros: Retrofit by lazy { crearRetrofit(BASE_URL_REGISTROS) }
+
+    //API de registros (Ghislaine)
+
+    val registroApi: RegistroApiService by lazy { retrofitRegistros.create(RegistroApiService::class.java)}
 }

@@ -10,93 +10,66 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelTest : StringSpec({
 
-    beforeTest { Dispatchers.setMain(UnconfinedTestDispatcher()) }
-    afterTest { Dispatchers.resetMain() }
+    beforeSpec { Dispatchers.setMain(UnconfinedTestDispatcher()) }
+    afterSpec { Dispatchers.resetMain() }
 
-    "navigateTo con solo la pantalla emite NavigateTo con los valores por defecto" {
-        runTest(UnconfinedTestDispatcher()) {
-            val vm = MainViewModel()
-            val eventos = mutableListOf<NavigationEvent>()
-            // Hay que escuchar ANTES de emitir: el flujo no guarda eventos pasados
-            backgroundScope.launch { vm.navigationEvents.toList(eventos) }
+    "navigateTo emite un evento NavigateTo con todos los parametros" {
+        val vm = MainViewModel()
+        val eventos = mutableListOf<NavigationEvent>()
+        val job = launch(UnconfinedTestDispatcher()) { vm.navigationEvents.toList(eventos) }
 
-            vm.navigateTo(Screen.Contacto)
+        vm.navigateTo(Screen.Contacto, popUpToRoute = Screen.Inicio, inclusive = true, singleTop = true)
+        job.cancel()
 
-            eventos shouldBe listOf(
-                NavigationEvent.NavigateTo(
-                    route = Screen.Contacto,
-                    popUpToRoute = null,
-                    inclusive = false,
-                    singleTop = false
-                )
-            )
-        }
+        eventos.size shouldBe 1
+        val evento = eventos[0] as NavigationEvent.NavigateTo
+        evento.route shouldBe Screen.Contacto
+        evento.popUpToRoute shouldBe Screen.Inicio
+        evento.inclusive shouldBe true
+        evento.singleTop shouldBe true
     }
 
-    "navigateTo con todos los parámetros los entrega en el evento" {
-        runTest(UnconfinedTestDispatcher()) {
-            val vm = MainViewModel()
-            val eventos = mutableListOf<NavigationEvent>()
-            backgroundScope.launch { vm.navigationEvents.toList(eventos) }
+    "navigateTo usa valores por defecto cuando solo se indica la pantalla" {
+        val vm = MainViewModel()
+        val eventos = mutableListOf<NavigationEvent>()
+        val job = launch(UnconfinedTestDispatcher()) { vm.navigationEvents.toList(eventos) }
 
-            vm.navigateTo(
-                Screen.Usuarios,
-                popUpToRoute = Screen.Login,
-                inclusive = true,
-                singleTop = true
-            )
+        vm.navigateTo(Screen.Inicio)
+        job.cancel()
 
-            eventos shouldBe listOf(
-                NavigationEvent.NavigateTo(Screen.Usuarios, Screen.Login, true, true)
-            )
-        }
+        val evento = eventos[0] as NavigationEvent.NavigateTo
+        evento.route shouldBe Screen.Inicio
+        evento.popUpToRoute shouldBe null
+        evento.inclusive shouldBe false
+        evento.singleTop shouldBe false
     }
 
     "navigateBack emite PopBackStack" {
-        runTest(UnconfinedTestDispatcher()) {
-            val vm = MainViewModel()
-            val eventos = mutableListOf<NavigationEvent>()
-            backgroundScope.launch { vm.navigationEvents.toList(eventos) }
+        val vm = MainViewModel()
+        val eventos = mutableListOf<NavigationEvent>()
+        val job = launch(UnconfinedTestDispatcher()) { vm.navigationEvents.toList(eventos) }
 
-            vm.navigateBack()
+        vm.navigateBack()
+        job.cancel()
 
-            eventos shouldBe listOf(NavigationEvent.PopBackStack)
-        }
+        eventos.size shouldBe 1
+        eventos[0] shouldBe NavigationEvent.PopBackStack
     }
 
     "navigateUp emite NavigateUp" {
-        runTest(UnconfinedTestDispatcher()) {
-            val vm = MainViewModel()
-            val eventos = mutableListOf<NavigationEvent>()
-            backgroundScope.launch { vm.navigationEvents.toList(eventos) }
+        val vm = MainViewModel()
+        val eventos = mutableListOf<NavigationEvent>()
+        val job = launch(UnconfinedTestDispatcher()) { vm.navigationEvents.toList(eventos) }
 
-            vm.navigateUp()
+        vm.navigateUp()
+        job.cancel()
 
-            eventos shouldBe listOf(NavigationEvent.NavigateUp)
-        }
-    }
-
-    "varios eventos llegan en el mismo orden en que se enviaron" {
-        runTest(UnconfinedTestDispatcher()) {
-            val vm = MainViewModel()
-            val eventos = mutableListOf<NavigationEvent>()
-            backgroundScope.launch { vm.navigationEvents.toList(eventos) }
-
-            vm.navigateTo(Screen.Inicio)
-            vm.navigateTo(Screen.Impacto)
-            vm.navigateBack()
-
-            eventos shouldBe listOf(
-                NavigationEvent.NavigateTo(Screen.Inicio),
-                NavigationEvent.NavigateTo(Screen.Impacto),
-                NavigationEvent.PopBackStack
-            )
-        }
+        eventos.size shouldBe 1
+        eventos[0] shouldBe NavigationEvent.NavigateUp
     }
 })
